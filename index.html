@@ -47,6 +47,12 @@ legend{font-size:14px;color:var(--dim);margin-bottom:6px}
 .lines{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
 .lines div{border-left:5px solid var(--c);padding:4px 0 4px 12px}
 .lines p{margin:0;color:var(--dim);font-size:15px}
+.more{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:8px}
+.more .card h3{display:flex;align-items:center;gap:8px}
+.more svg{width:22px;height:22px;flex:none;stroke:var(--acc);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.years{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.years span{background:var(--deep);border-radius:10px;padding:8px 12px;font-size:14px;color:var(--dim)}
+.years b{display:block;font:800 22px/1.1 Fraunces,Georgia,serif;color:var(--acc)}
 .nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:20px}
 .nums div{background:var(--deep);border-radius:10px;padding:10px 12px}
 .nums strong{display:block;font:800 26px/1.1 Fraunces,Georgia,serif;color:var(--acc)}
@@ -95,6 +101,9 @@ footer a{color:var(--ink)}
  <h2 id="rTitle"></h2>
  <p class="lead" id="rLead"></p>
  <div class="cards" id="rCards"></div>
+ <h2 style="margin-top:28px">Money, love and luck</h2>
+ <p class="tip">Traditional palmistry meanings, just for fun. Your hand cannot really predict these.</p>
+ <div class="more" id="rMore"></div>
  <h2 style="margin-top:28px">Your lines</h2>
  <p class="tip">The coloured guides show where each line traditionally runs on a hand shaped like yours. Compare them with your real creases.</p>
  <div class="lines" id="rLines"></div>
@@ -282,8 +291,33 @@ function interpret(m,side){
   :m.spread<9?['Close-set fingers','Your fingers rest close together: you value security and like to have a plan.']
   :['Easy finger spacing','Independent when it counts, but comfortable working with other people.'];
  const hand=side==='left'?['Left hand','In palmistry your left hand shows the character you were born with.']:['Right hand','In palmistry your right hand shows what you have made of yourself so far.'];
+ const seed=[el,lead[0],pinky[0],thumb[0],spread[0]].join('|');
+ let h=2166136261;for(const ch of seed)h=Math.imul(h^ch.charCodeAt(0),16777619);
+ const rnd=()=>{h=Math.imul(h^(h>>>15),2246822507);h=Math.imul(h^(h>>>13),3266489909);h^=h>>>16;return (h>>>0)/4294967296};
+ const y0=new Date().getFullYear(),pool=[];for(let i=1;i<=12;i++)pool.push(y0+i);
+ const yrs=[];while(yrs.length<3)yrs.push(pool.splice(Math.floor(rnd()*pool.length),1)[0]);
+ const themes=['money','love','a fresh start'],years=yrs.map((y,i)=>[y,themes[i]]).sort((a,b)=>a[0]-b[0]);
+ const loveYear=years.find(y=>y[1]==='love')[0],moneyYear=years.find(y=>y[1]==='money')[0];
+ const MONEY={earth:'Slow and steady. You build wealth the reliable way: saving, owning real things and avoiding big gambles. Palmists say Earth hands rarely go without.',
+  air:'Ideas are your currency. Money tends to come through skills, words and connections, often from more than one source at once.',
+  fire:'Bold earner, bold spender. You make your best money when you back yourself, so put some aside before chasing the next big idea.',
+  water:'Money follows meaning. You do best in work you care about, and you are generous, sometimes too generous.'};
+ const LEADM={'Jupiter lead':'Your Jupiter lead points to earning by leading a team or running something of your own.','Apollo lead':'Your Apollo lead hints at money from creative or eye-catching work.','balanced fingers':'Your balanced fingers suggest steady income rather than sudden windfalls.'};
+ const LOVE={earth:'Loyal and devoted. You show love by turning up and doing things for the people you care about.',
+  air:'You fall for minds first. Long talks and shared jokes matter more to you than grand gestures.',
+  fire:'Passionate and spontaneous. When you like someone, they know it.',
+  water:'Deep and romantic. You love fully and remember every small kindness.'};
+ const ENERGY={earth:'Steady stamina. You recharge with routine, good food and time outdoors.',
+  air:'A busy mind with quick bursts of energy. You recharge with quiet time away from screens and chatter.',
+  fire:'Big bursts of energy. You recharge by moving: walks, sport, dancing, anything active.',
+  water:'You soak up other people\'s moods. You recharge with rest, music and time near water.'};
+ const more=[
+  ['money','Money',MONEY[el]+' '+LEADM[lead[0]]+' Your strongest money year: '+moneyYear+'.'],
+  ['love','Love and marriage',LOVE[el]+(thumb[0]==='Close thumb'?' You take your time choosing a partner, and choose for keeps.':thumb[0]==='Wide thumb'?' You open your heart easily and make friends into partners.':' You balance heart and head when it comes to commitment.')+' The year your palm marks for love and commitment: '+loveYear+'.'],
+  ['years','Lucky years','Palmists time life events along the life and fate lines. These are the bright spots on yours.',years],
+  ['energy','Energy',ENERGY[el]+' (For fun, not health advice.)']];
  const fort=FORT[Math.floor(m.shape*997+m.fing*613+m.ir*409)%FORT.length];
- return{el,lead,cards:[[T[el][0],T[el][1]+' '+T[el][2]],lead.length&&[lead[0][0].toUpperCase()+lead[0].slice(1),lead[1]],pinky,thumb,spread,hand].map(([a,b])=>[a,b]),fort};
+ return{el,lead,cards:[[T[el][0],T[el][1]+' '+T[el][2]],lead.length&&[lead[0][0].toUpperCase()+lead[0].slice(1),lead[1]],pinky,thumb,spread,hand].map(([a,b])=>[a,b]),fort,more};
 }
 let cur=null;
 function render(){
@@ -296,6 +330,8 @@ function render(){
  $('rCards').innerHTML=R.cards.map(([a,b])=>`<div class="card"><h3>${esc(a)}</h3><p>${esc(b)}</p></div>`).join('');
  $('rLines').innerHTML=[['heart','Heart line','Runs under your fingers. Traditionally about love, friendship and how you show your feelings.'],['head','Head line','Crosses the middle of your palm. About how you think, learn and make decisions.'],['life','Life line','Curves around the base of your thumb. About energy and zest for life, not how long you will live.'],['fate','Fate line','Runs up toward your middle finger. About career and direction. Not everyone has a clear one.']]
   .map(([k,a,b])=>`<div style="--c:${COL[k]}"><h3>${a}</h3><p>${b}</p></div>`).join('');
+ const ICON={money:'<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/>',love:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',years:'<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',energy:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'};
+ $('rMore').innerHTML=R.more.map(([k,a,b,y])=>`<div class="card"><h3><svg viewBox="0 0 24 24">${ICON[k]}</svg>${esc(a)}</h3><p>${esc(b)}</p>${y?`<div class="years">${y.map(([yr,t])=>`<span><b>${yr}</b>${esc(t)}</span>`).join('')}</div>`:''}</div>`).join('');
  $('rNums').innerHTML=[[m.shape.toFixed(2),'palm length ÷ width'],[m.fing.toFixed(2),'middle finger ÷ palm'],[m.ir.toFixed(2),'index ÷ ring finger'],[Math.round(m.thumb)+'°','thumb angle'],[Math.round(m.spread)+'°','finger spread']]
   .map(([a,b])=>`<div><strong>${a}</strong><small>${b}</small></div>`).join('');
  $('reading').hidden=false;
