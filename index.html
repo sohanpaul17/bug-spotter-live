@@ -1,283 +1,320 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bug spotter</title>
-<meta name="claude:search" content="A camera tool that finds small flying insects such as mosquitoes and flies in video. Record or pick a clip, or use a live camera where allowed, and it draws boxes around tiny moving specks, counts them and can beep. Dark, night-time look with adjustable sensitivity and size sliders. Similar to a motion detector or a bug tracker.">
+<title>Palm reader</title>
+<meta name="description" content="Hold your open hand up to the camera and get a palm reading from the shape of your hand.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0b100e;--panel:#141b18;--deep:#0f1513;--ink:#e8eee9;--dim:#9aa79f;--acc:#ff4d2e;--line:#26302b}
+:root{color-scheme:dark;--bg:#10261f;--panel:#173229;--deep:#0c1d18;--ink:#f1ece0;--dim:#b4bfb5;--acc:#ff8a6b;--line:#24443a}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-header,main{max-width:1240px;margin:0 auto;padding:16px}
-h1{font:800 clamp(32px,6vw,50px)/1.05 Archivo,system-ui,sans-serif;margin:12px 0 6px}
-h2{font:600 22px/1.2 Archivo,system-ui,sans-serif;margin:0 0 12px}
-header p{margin:0;color:var(--dim);max-width:64ch}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px}
+header,main,footer{max-width:1240px;margin:0 auto;padding:16px}
+h1{font:800 clamp(34px,6vw,52px)/1.05 Fraunces,Georgia,serif;margin:12px 0 6px}
+h2{font:600 clamp(24px,3.5vw,32px)/1.15 Fraunces,Georgia,serif;margin:0 0 10px}
+h3{font:600 18px/1.3 Inter,system-ui,sans-serif;margin:0 0 4px}
+header p{margin:0;color:var(--dim);max-width:62ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px}
 @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
-.stage{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:16/9}
-canvas{width:100%;height:100%;display:block}
-.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--dim)}
-.empty svg{width:72px;height:72px;margin:0 auto 8px;display:block}
-.hud{position:absolute;left:10px;top:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
-.hud span{background:rgba(0,0,0,.65);padding:4px 10px;border-radius:99px;font-size:14px}
-aside{background:var(--panel);border-radius:14px;padding:16px;display:grid;gap:14px;align-content:start}
-button,.file{min-height:44px;border:0;border-radius:10px;padding:10px 16px;font:600 16px Inter,system-ui,sans-serif;cursor:pointer;text-align:center;color:var(--ink);background:#222b27}
-.primary{background:var(--acc);color:#fff}
+.stage{position:relative;background:var(--deep);border-radius:16px;overflow:hidden}
+canvas{width:100%;height:auto;display:block}
+.msg{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(8,20,16,.78);padding:8px 16px;border-radius:99px;font-size:15px;text-align:center;max-width:calc(100% - 24px)}
+.count{position:absolute;inset:0;display:grid;place-items:center;font:800 96px/1 Fraunces,Georgia,serif;color:var(--acc);text-shadow:0 2px 20px rgba(0,0,0,.6);pointer-events:none}
+aside{background:var(--panel);border-radius:16px;padding:16px;display:grid;gap:12px;align-content:start}
+button,.file{min-height:44px;border:0;border-radius:10px;padding:10px 16px;font:600 16px Inter,system-ui,sans-serif;cursor:pointer;text-align:center;color:var(--ink);background:#21443a;width:100%}
+button:disabled{opacity:.45;cursor:default}
+.primary{background:var(--acc);color:#2a120a}
 button:focus-visible,.file:focus-within,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .file{position:relative;display:block}
 .file input{position:absolute;opacity:0;width:1px;height:1px}
-.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 140px}
-label{display:grid;gap:2px;font-size:14px;color:var(--dim)}
-label b{color:var(--ink);font-weight:600}
-input[type=range]{width:100%;accent-color:var(--acc);height:30px}
-.check{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px}
-.check input{width:22px;height:22px;accent-color:var(--acc)}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.stats div{background:var(--deep);border-radius:10px;padding:10px}
-.stats strong{display:block;font:800 32px/1 Archivo,system-ui,sans-serif;color:var(--acc)}
-.stats small{color:var(--dim);font-size:13px}
-#status{font-size:14px;color:var(--dim);margin:0}
-#log{list-style:none;margin:0;padding:0;max-height:180px;overflow:auto;font-size:14px}
-#log li{padding:6px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
-section{margin-top:28px}
-.bars{display:grid;gap:10px}
-.bar{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:center}
-.bar i{display:block;height:26px;border-radius:6px;background:var(--acc)}
-.bar p{margin:2px 0 0;font-size:14px;color:var(--dim)}
-.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.tips div{background:var(--panel);border-radius:12px;padding:14px}
-.tips b{display:block;margin-bottom:4px}
-.tips p{margin:0;color:var(--dim);font-size:15px}
-footer{max-width:1240px;margin:0 auto;padding:24px 16px 40px;color:var(--dim);font-size:13px}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.row{display:flex;gap:8px}.row>*{flex:1}
+fieldset{border:0;padding:0;margin:0}
+legend{font-size:14px;color:var(--dim);margin-bottom:6px}
+.seg{display:flex;background:var(--deep);border-radius:10px;padding:4px}
+.seg label{flex:1;text-align:center;padding:9px;border-radius:8px;cursor:pointer;font-weight:600}
+.seg input{position:absolute;opacity:0}
+.seg label:has(input:checked){background:var(--acc);color:#2a120a}
+.seg label:has(input:focus-visible){outline:3px solid #fff}
+.tip{font-size:14px;color:var(--dim);margin:0}
+#status{font-size:14px;color:var(--dim);margin:8px 0 0}
+#reading{margin-top:28px}
+.lead{font-size:clamp(18px,2.4vw,21px);max-width:60ch;margin:0 0 18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.card{background:var(--panel);border-radius:14px;padding:16px}
+.card p{margin:0;color:var(--dim)}
+.card b{color:var(--acc);font-weight:600;font-size:13px;display:block;margin-bottom:2px}
+.lines{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
+.lines div{border-left:5px solid var(--c);padding:4px 0 4px 12px}
+.lines p{margin:0;color:var(--dim);font-size:15px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:20px}
+.nums div{background:var(--deep);border-radius:10px;padding:10px 12px}
+.nums strong{display:block;font:800 26px/1.1 Fraunces,Georgia,serif;color:var(--acc)}
+.nums small{color:var(--dim);font-size:13px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.actions button{width:auto;flex:1 1 180px}
+section{margin-top:32px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;padding:0;margin:0;list-style:none}
+.steps li{background:var(--panel);border-radius:12px;padding:14px}
+.steps p{margin:0;color:var(--dim);font-size:15px}
+footer{color:var(--dim);font-size:13px;padding-bottom:40px}
+footer a{color:var(--ink)}
 </style></head><body>
 <header>
-<h1>Bug spotter</h1>
-<p>Finds tiny flying things, like mosquitoes, in camera video and boxes them. Point the camera at a plain, bright, still background and keep the phone steady.</p>
+<h1>Palm reader</h1>
+<p>Hold your open hand up to the camera. It measures the shape of your palm and fingers and reads them the way palmists do.</p>
 </header>
 <main>
 <div class="grid">
  <div>
-  <div class="stage" id="stage">
-   <canvas id="cv" width="1280" height="720"></canvas>
-   <div class="empty" id="empty"><div>
-    <svg viewBox="0 0 64 64" fill="none" stroke="#ff4d2e" stroke-width="2.5" stroke-linecap="round"><ellipse cx="32" cy="36" rx="5" ry="12"/><circle cx="32" cy="21" r="4"/><path d="M28 30 12 18M36 30 52 18M28 36 14 44M36 36 50 44M29 46l-8 12M35 46l8 12M32 17V6"/><rect x="2" y="2" width="60" height="60" rx="4" stroke-dasharray="6 6"/></svg>
-    Start the camera, or record or choose a video.
-   </div></div>
-   <div class="hud" id="hud" hidden><span id="hNow">0 in view</span><span id="hFps">0 fps</span></div>
+  <div class="stage">
+   <canvas id="cv" width="800" height="640"></canvas>
+   <div class="msg" id="msg">Tap Start camera</div>
+   <div class="count" id="count" hidden></div>
   </div>
-  <p id="status" role="status" aria-live="polite">Ready.</p>
+  <p id="status" role="status" aria-live="polite">Loading the hand model…</p>
  </div>
  <aside>
+  <button class="primary" id="start" type="button" disabled>Start camera</button>
+  <button id="read" type="button" disabled>Read my palm now</button>
   <div class="row">
-   <button class="primary" id="live" type="button">Live camera</button>
-   <label class="file" id="fileL">Record or pick video<input id="file" type="file" accept="video/*"></label>
+   <button id="flip" type="button" disabled>Switch camera</button>
+   <label class="file" id="fileL">Use a photo<input id="file" type="file" accept="image/*" disabled></label>
   </div>
-  <button id="stop" type="button" hidden>Stop</button>
-  <div class="stats">
-   <div><strong id="now">0</strong><small>in view now</small></div>
-   <div><strong id="total">0</strong><small>spotted in total</small></div>
-  </div>
-  <label><span>Sensitivity: <b id="sensV">6</b></span><input id="sens" type="range" min="1" max="10" value="6"></label>
-  <label><span>Smallest thing: <b id="minV">2 px</b></span><input id="minA" type="range" min="1" max="30" value="2"></label>
-  <label><span>Largest thing: <b id="maxV">400 px</b></span><input id="maxA" type="range" min="50" max="3000" step="50" value="400"></label>
-  <label class="check"><input id="sound" type="checkbox" checked>Beep when something is spotted</label>
-  <label class="check"><input id="trail" type="checkbox" checked>Show flight trails</label>
-  <div><h2>Recent</h2><ul id="log"><li><span>Nothing yet</span></li></ul></div>
+  <fieldset>
+   <legend>Which hand is this?</legend>
+   <div class="seg">
+    <label><input type="radio" name="side" id="sideL" value="left">Left</label>
+    <label><input type="radio" name="side" id="sideR" value="right" checked>Right</label>
+   </div>
+  </fieldset>
+  <p class="tip">Palm facing the camera, fingers straight and slightly apart, whole hand in view, good light. Hold still and it reads automatically.</p>
  </aside>
 </div>
 
-<section>
-<h2>How far it can see a mosquito</h2>
-<div class="bars" id="bars"></div>
-<p class="note" style="color:var(--dim);font-size:14px">For a typical 1080p phone camera with a normal (1×) lens. A 4K camera, the 2× or 3× lens, or bright light pushes each distance further.</p>
-</section>
+<div id="reading" hidden>
+ <h2 id="rTitle"></h2>
+ <p class="lead" id="rLead"></p>
+ <div class="cards" id="rCards"></div>
+ <h2 style="margin-top:28px">Your lines</h2>
+ <p class="tip">The coloured guides show where each line traditionally runs on a hand shaped like yours. Compare them with your real creases.</p>
+ <div class="lines" id="rLines"></div>
+ <div class="nums" id="rNums"></div>
+ <div class="actions">
+  <button class="primary" id="again" type="button">Read another palm</button>
+  <button id="save" type="button">Save picture</button>
+ </div>
+</div>
 
 <section>
-<h2>Getting good results</h2>
-<div class="tips" id="tips"></div>
+<h2>How it works</h2>
+<ol class="steps" id="steps"></ol>
 </section>
 </main>
-<footer>Spots small moving specks. It cannot tell a mosquito from a gnat, dust or lint, so a box means "something small flew here".</footer>
+<footer>
+<p>For fun only. Palmistry is a tradition, not a science. Your camera picture stays on your phone and is never uploaded.</p>
+<p>Looking for the insect detector? <a href="bug-spotter/">Bug spotter</a> still lives here.</p>
+</footer>
 
-<script>
+<script type="module">
+import {FilesetResolver,HandLandmarker} from './vendor/vision_bundle.mjs';
 {
 const $=id=>document.getElementById(id);
-const bars=[
- ['Up to 1 m',100,'Big enough to see the body and wings.'],
- ['1 to 3 m',55,'A moving speck a few pixels wide. Spotted, but not identifiable.'],
- ['3 to 7 m',18,'About one pixel. Only against a plain, bright wall.'],
- ['Beyond 7 m',3,'Smaller than a pixel. The camera cannot see it.']];
-$('bars').innerHTML=bars.map(([d,w,t])=>`<div class="bar"><b>${d}</b><div><i style="width:${w}%"></i><p>${t}</p></div></div>`).join('');
-const tips=[
- ['Keep it still','Lean the phone on something or use a stand. Moving the camera makes the whole picture change.'],
- ['Plain background','A white wall or ceiling makes a dark mosquito stand out clearly.'],
- ['Lots of light','In dim light the camera gets grainy and slows the shutter, so specks blur away.'],
- ['Tune it','Seeing boxes on noise? Lower sensitivity or raise the smallest size. Missing bugs? Do the opposite.']];
-$('tips').innerHTML=tips.map(([a,b])=>`<div><b>${a}</b><p>${b}</p></div>`).join('');
-
 const cv=$('cv'),ctx=cv.getContext('2d');
 const vid=document.createElement('video');vid.playsInline=true;vid.muted=true;vid.setAttribute('playsinline','');
-const work=document.createElement('canvas'),wctx=work.getContext('2d',{willReadFrequently:true});
-const PW=800;
-let W=0,H=0,gray,bg,prev,mask,stack,tracks=[],nextId=1,total=0,running=false,stream=null,ac=null,frames=0,lastT=-1,raf=0,fpsT=0,fpsN=0,url=null;
-const S={};
-function readUI(){
- const s=+$('sens').value;S.thr=62-s*5;$('sensV').textContent=s;
- S.minA=+$('minA').value;$('minV').textContent=S.minA+' px';
- S.maxA=+$('maxA').value;$('maxV').textContent=S.maxA+' px';
- S.sound=$('sound').checked;S.trail=$('trail').checked;
-}
-for(const id of['sens','minA','maxA','sound','trail'])$(id).addEventListener('input',readUI);
-readUI();
+let hl=null,mode=null,stream=null,facing='user',raf=0,lastVT=-1,prevP=null,stable=0,shot=null,busy=false;
 const status=t=>$('status').textContent=t;
+const msg=t=>{$('msg').hidden=!t;$('msg').textContent=t||''};
 
-function beep(){
- if(!S.sound||!ac)return;
- try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=1200;g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.12);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.13)}catch(e){}
-}
-function unlockAudio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){ac=null}}
+$('steps').innerHTML=[
+ ['Find your hand','A hand-tracking model finds 21 points on your hand, right on your phone.'],
+ ['Measure it','Palm length and width, finger lengths, thumb angle and finger spacing.'],
+ ['Read it','Those measurements are matched to the traditional palmistry meanings.']
+].map(([a,b])=>`<li><h3>${a}</h3><p>${b}</p></li>`).join('');
 
-function reset(){
- tracks=[];nextId=1;total=0;frames=0;W=0;lastT=-1;
- $('total').textContent=0;$('now').textContent=0;$('log').innerHTML='<li><span>Nothing yet</span></li>';
-}
-function sizeTo(vw,vh){
- W=Math.min(PW,vw);H=Math.round(vh*W/vw);
- work.width=W;work.height=H;
- const n=W*H;gray=new Uint8Array(n);bg=new Float32Array(n);prev=new Uint8Array(n);mask=new Uint8Array(n);stack=new Int32Array(n);
- const cw=Math.min(1280,vw);cv.width=cw;cv.height=Math.round(vh*cw/vw);
- $('stage').style.aspectRatio=vw+'/'+vh;
-}
-function begin(){
- reset();running=true;$('empty').hidden=true;$('hud').hidden=false;$('stop').hidden=false;
- status('Learning the background. Hold still…');
- cancelAnimationFrame(raf);loop();
-}
-function stopAll(msg){
- running=false;cancelAnimationFrame(raf);
- if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
- vid.pause();$('stop').hidden=true;
- if(msg)status(msg);
+// ---------- geometry ----------
+const lerp=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const ang=(a,b,c,d)=>{const u={x:b.x-a.x,y:b.y-a.y},v={x:d.x-c.x,y:d.y-c.y};return Math.acos(Math.max(-1,Math.min(1,(u.x*v.x+u.y*v.y)/(Math.hypot(u.x,u.y)*Math.hypot(v.x,v.y)))))*180/Math.PI};
+const FING=[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]];
+const chain=(P,ix)=>ix.slice(1).reduce((s,i,k)=>s+dist(P[ix[k]],P[i]),0);
+function sideOf(P){const u={x:P[9].x-P[0].x,y:P[9].y-P[0].y},t={x:P[2].x-P[0].x,y:P[2].y-P[0].y};return u.x*t.y-u.y*t.x>0?'right':'left'}
+function openness(P){return Math.min(...FING.slice(1).map(f=>dist(P[f[0]],P[f[3]])/chain(P,f)))}
+
+function measure(P){
+ const palmL=dist(P[0],P[9]),palmW=dist(P[5],P[17])*1.15;
+ const idx=chain(P,FING[1]),mid=chain(P,FING[2]),ring=chain(P,FING[3]);
+ const ux=(P[9].x-P[0].x)/palmL,uy=(P[9].y-P[0].y)/palmL,proj=i=>(P[i].x-P[0].x)*ux+(P[i].y-P[0].y)*uy;
+ const dirs=FING.slice(1).map(f=>[P[f[0]],P[f[3]]]);
+ let spread=0;for(let i=0;i<3;i++)spread+=ang(dirs[i][0],dirs[i][1],dirs[i+1][0],dirs[i+1][1]);
+ return{shape:palmL/palmW,fing:mid/palmL,ir:idx/ring,pinky:(proj(20)-proj(15))/palmL,thumb:ang(P[2],P[4],P[5],P[8]),spread:spread/3};
 }
 
-function detect(){
- const n=W*H,thr=S.thr,blobs=[];
- const d=wctx.getImageData(0,0,W,H).data;
- let changed=0;
- for(let i=0,j=0;i<n;i++,j+=4){
-  const g=(d[j]*77+d[j+1]*150+d[j+2]*29)>>8;gray[i]=g;
-  const m=frames>8&&Math.abs(g-bg[i])>thr&&Math.abs(g-prev[i])>thr*.6?1:0;
-  mask[i]=m;changed+=m;
+// ---------- drawing ----------
+const COL={heart:'#ff8a6b',head:'#7ee0c3',life:'#ffd36e',fate:'#c4b5ff'};
+// Palm grid: u runs from the pinky edge (0) to the thumb side (1), v from the knuckle row (0) to the wrist (1).
+function grid(P){
+ const TL=lerp(P[17],P[13],-.35),TR=lerp(P[5],P[9],-.3);
+ const BL={x:P[0].x+(TL.x-TR.x)*.42,y:P[0].y+(TL.y-TR.y)*.42},BR={x:P[0].x+(TR.x-TL.x)*.42,y:P[0].y+(TR.y-TL.y)*.42};
+ return(u,v)=>lerp(lerp(TL,TR,u),lerp(BL,BR,u),v);
+}
+const GUIDE=[['heart','Heart line',[0,.2],[.45,.3],[.84,.1],[.28,.06]],['head','Head line',[.98,.3],[.5,.36],[.08,.56],[.26,.66]],['life','Life line',[.95,.33],[.45,.72],[.78,1.02],[.9,.78]],['fate','Fate line',[.5,1],[.44,.6],[.53,.2],[.5,1.1]]];
+function guides(P){const Q=grid(P);return GUIDE.map(([k,n,a,b,c,l])=>[k,n,Q(...a),Q(...b),Q(...c),Q(...l)])}
+function drawGuides(g,P,{labels=true}={}){
+ const pl=dist(P[0],P[9]),lw=Math.max(3,pl/38),G=guides(P);
+ g.lineCap='round';
+ for(const[k,,s,c,e]of G)for(const[col,w]of[['rgba(0,0,0,.45)',lw+3],[COL[k],lw]]){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(s.x,s.y);g.quadraticCurveTo(2*c.x-(s.x+e.x)/2,2*c.y-(s.y+e.y)/2,e.x,e.y);g.stroke()}
+ if(!labels)return;
+ const fs=Math.max(14,pl/12);g.font=`600 ${fs}px Inter,sans-serif`;g.textBaseline='middle';
+ for(const[k,name,,,,p]of G){
+  const w=g.measureText(name).width+fs*.9,h=fs*1.6;
+  const x=Math.max(4,Math.min(g.canvas.width-w-4,p.x-w/2)),y=Math.max(4,Math.min(g.canvas.height-h-4,p.y-h/2));
+  g.fillStyle='rgba(8,20,16,.8)';g.beginPath();g.roundRect(x,y,w,h,h/2);g.fill();
+  g.fillStyle=COL[k];g.fillText(name,x+fs*.45,y+h/2);
  }
- const shaky=changed>n*.03;
- const a=frames<8||shaky?.5:.08;
- for(let i=0;i<n;i++){bg[i]+=(gray[i]-bg[i])*a;prev[i]=gray[i]}
- if(frames<=8||shaky)return {blobs,shaky};
- const cap=S.maxA*4;
- for(let s=0;s<n;s++){
-  if(mask[s]!==1)continue;
-  let sp=0,area=0,x0=W,x1=0,y0=H,y1=0,sx=0,sy=0;
-  stack[sp++]=s;mask[s]=2;
-  while(sp){
-   const p=stack[--sp],x=p%W,y=(p-x)/W;
-   area++;sx+=x;sy+=y;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
-   if(area>cap)continue;
-   for(let dy=-1;dy<=1;dy++){const yy=y+dy;if(yy<0||yy>=H)continue;
-    for(let dx=-1;dx<=1;dx++){const xx=x+dx;if(xx<0||xx>=W)continue;const q=yy*W+xx;if(mask[q]===1){mask[q]=2;stack[sp++]=q}}}
-  }
-  if(area>=S.minA&&area<=S.maxA)blobs.push({x:sx/area,y:sy/area,x0,x1,y0,y1,area});
- }
- for(let i=0;i<blobs.length;i++){const a=blobs[i];
-  for(let j=i+1;j<blobs.length;j++){const b=blobs[j];
-   if(b.x0-a.x1<=4&&a.x0-b.x1<=4&&b.y0-a.y1<=4&&a.y0-b.y1<=4){const ar=a.area+b.area;
-    Object.assign(a,{x:(a.x*a.area+b.x*b.area)/ar,y:(a.y*a.area+b.y*b.area)/ar,x0:Math.min(a.x0,b.x0),x1:Math.max(a.x1,b.x1),y0:Math.min(a.y0,b.y0),y1:Math.max(a.y1,b.y1),area:ar});blobs.splice(j,1);j=i}}}
- return {blobs,shaky};
+}
+function drawSkeleton(g,P,ok){
+ const pl=dist(P[0],P[9]);g.lineCap='round';g.lineWidth=Math.max(2,pl/60);
+ g.strokeStyle=ok?'rgba(255,138,107,.9)':'rgba(241,236,224,.6)';
+ for(const f of [[0,1,2,3,4],[0,5,6,7,8],[9,10,11,12],[13,14,15,16],[0,17,18,19,20],[5,9,13,17]]){g.beginPath();f.forEach((i,k)=>k?g.lineTo(P[i].x,P[i].y):g.moveTo(P[i].x,P[i].y));g.stroke()}
+ g.fillStyle=g.strokeStyle;for(const p of P){g.beginPath();g.arc(p.x,p.y,Math.max(3,pl/45),0,7);g.fill()}
+}
+// Illustration shown before the camera starts: a drawn right palm.
+const DEMO=[[400,590],[460,545],[505,488],[532,438],[555,392],[455,380],[465,305],[471,260],[475,220],[396,368],[396,285],[396,235],[396,190],[338,378],[330,298],[326,252],[323,212],[288,402],[272,345],[264,308],[258,275]].map(([x,y])=>({x,y:y+10}));
+function drawDemo(){
+ cv.width=800;cv.height=640;ctx.fillStyle='#0c1d18';ctx.fillRect(0,0,800,640);
+ const P=DEMO;ctx.fillStyle=ctx.strokeStyle='#e8d6c1';ctx.lineJoin=ctx.lineCap='round';
+ ctx.beginPath();[0,1,2,5,9,13,17].forEach((i,k)=>k?ctx.lineTo(P[i].x,P[i].y):ctx.moveTo(P[i].x,P[i].y));ctx.closePath();ctx.lineWidth=60;ctx.stroke();ctx.fill();
+ ctx.beginPath();ctx.moveTo(P[0].x-55,640);ctx.lineTo(P[0].x-60,P[0].y);ctx.lineTo(P[0].x+60,P[0].y);ctx.lineTo(P[0].x+55,640);ctx.fill();
+ FING.forEach((f,j)=>{ctx.lineWidth=[54,46,48,45,38][j];ctx.beginPath();f.forEach((i,k)=>k?ctx.lineTo(P[i].x,P[i].y):ctx.moveTo(P[i].x,P[i].y));ctx.stroke()});
+ drawGuides(ctx,P);
 }
 
-function track(blobs){
- const R=30*W/PW;
- blobs.sort((a,b)=>b.area-a.area);
- for(const t of tracks)t.hit=false;
- if(blobs.length>80)blobs=[];
- for(const b of blobs){
-  let best=null,bd=0;
-  for(const t of tracks){if(t.hit)continue;const m=Math.min(t.miss+1,4),dd=Math.hypot(t.x+t.vx*m-b.x,t.y+t.vy*m-b.y);if(dd>R*m)continue;const c=dd-(t.id?R:0)-Math.min(t.hits,10);if(best===null||c<bd){bd=c;best=t}}
-  if(best){best.vx=b.x-best.x;best.vy=b.y-best.y;Object.assign(best,{x:b.x,y:b.y,b,hit:true,miss:0});best.hits++;best.path.push([b.x,b.y]);if(best.path.length>40)best.path.shift()}
-  else tracks.push({id:0,x:b.x,y:b.y,vx:0,vy:0,b,hit:true,hits:1,miss:0,path:[[b.x,b.y]],sx:b.x,sy:b.y});
- }
- for(const t of tracks){
-  if(!t.hit)t.miss++;
-  if(!t.id&&t.hits>=3&&Math.hypot(t.x-t.sx,t.y-t.sy)>2){
-   t.id=nextId++;total++;$('total').textContent=total;beep();
-   const li=document.createElement('li');
-   const tm=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-   const vt=stream?tm:vid.currentTime.toFixed(1)+' s into clip';
-   li.innerHTML='<span></span><span></span>';li.firstChild.textContent='#'+t.id+' · about '+t.b.area+' px';li.lastChild.textContent=vt;
-   const log=$('log');if(log.firstChild&&!log.firstChild.lastChild.textContent)log.innerHTML='';
-   log.prepend(li);while(log.children.length>30)log.lastChild.remove();
-  }
- }
- for(const t of tracks)if(!t.dead)for(const u of tracks)if(u!==t&&!u.dead&&Math.hypot(t.x-u.x,t.y-u.y)<6*W/PW){const lose=(t.id&&!u.id)||(t.id&&u.id&&t.id<u.id)||(!t.id&&!u.id&&t.hits>=u.hits)?u:t;lose.dead=true}
- tracks=tracks.filter(t=>!t.dead&&t.miss<(t.id?12:3));
-}
-
-function draw(){
- ctx.drawImage(vid,0,0,cv.width,cv.height);
- const k=cv.width/W,pad=Math.max(10,cv.width/90);
- ctx.lineWidth=Math.max(2,cv.width/500);ctx.font=`600 ${Math.max(14,cv.width/60)}px Inter,sans-serif`;
- let now=0;
- for(const t of tracks){
-  if(!t.id||t.miss>4)continue;now++;
-  if(S.trail&&t.path.length>1){ctx.strokeStyle='rgba(255,77,46,.55)';ctx.beginPath();t.path.forEach(([x,y],i)=>i?ctx.lineTo(x*k,y*k):ctx.moveTo(x*k,y*k));ctx.stroke()}
-  const b=t.b,x=b.x0*k-pad,y=b.y0*k-pad,w=(b.x1-b.x0+1)*k+pad*2,h=(b.y1-b.y0+1)*k+pad*2;
-  ctx.strokeStyle='#ff4d2e';ctx.strokeRect(x,y,w,h);
-  ctx.fillStyle='#ff4d2e';ctx.fillText('#'+t.id,x,y-6);
- }
- return now;
-}
-
-const rvfc='requestVideoFrameCallback' in HTMLVideoElement.prototype;
-function loop(){if(!running)return;if(rvfc)vid.requestVideoFrameCallback(t=>{step(t);loop()});else raf=requestAnimationFrame(t=>{step(t);loop()})}
-function step(ts){
- if(!running)return;
- if(vid.readyState<2||!vid.videoWidth)return;
- if(vid.currentTime===lastT)return;lastT=vid.currentTime;
- if(!W||work.width!==Math.min(PW,vid.videoWidth))sizeTo(vid.videoWidth,vid.videoHeight);
- wctx.drawImage(vid,0,0,W,H);
- frames++;
- const {blobs,shaky}=detect();
- track(blobs);
- const now=draw();
- $('now').textContent=now;$('hNow').textContent=now+' in view';
- if(frames===9)status(stream?'Watching. Boxes appear around small moving things.':'Scanning the clip…');
- if(shaky&&frames>8)status('Too much movement in the picture. Hold the camera still.');
- else if(frames>9&&$('status').textContent.startsWith('Too much'))status('Watching.');
- fpsN++;if(ts-fpsT>1000){$('hFps').textContent=fpsN+' fps';fpsN=0;fpsT=ts}
-}
-
-$('live').addEventListener('click',async()=>{
- unlockAudio();stopAll();
- if(!navigator.mediaDevices?.getUserMedia){status('Live camera is not available in this viewer. Use "Record or pick video" instead.');return}
+// ---------- model ----------
+async function load(){
  try{
-  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
-  if(url){URL.revokeObjectURL(url);url=null}
-  vid.removeAttribute('src');vid.srcObject=stream;vid.loop=false;await vid.play();begin();
- }catch(e){stream=null;status('The camera was blocked ('+(e.name||'error')+'). This viewer may not allow live camera. Use "Record or pick video" instead.')}
-});
-$('file').addEventListener('change',async e=>{
- const f=e.target.files[0];if(!f)return;
- unlockAudio();stopAll();
- if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);
- vid.srcObject=null;vid.src=url;vid.loop=false;
- try{await vid.play();begin()}catch(err){status('Could not play that video ('+(err.name||'error')+').')}
- e.target.value='';
-});
-$('stop').addEventListener('click',()=>stopAll('Stopped. '+total+' spotted.'));
-vid.addEventListener('ended',()=>{if(!stream)stopAll('Clip finished. '+total+' small flying thing'+(total===1?'':'s')+' spotted.')});
+  const fs=await FilesetResolver.forVisionTasks(new URL('./vendor/wasm',location.href).href);
+  const opts=d=>({baseOptions:{modelAssetPath:new URL('./vendor/hand_landmarker.task',location.href).href,delegate:d},runningMode:'IMAGE',numHands:1,minHandDetectionConfidence:.5,minHandPresenceConfidence:.5});
+  try{hl=await HandLandmarker.createFromOptions(fs,opts('GPU'))}catch(e){hl=await HandLandmarker.createFromOptions(fs,opts('CPU'))}
+  mode='IMAGE';
+  for(const id of['start','flip','file'])$(id).disabled=false;
+  status('Ready.');
+ }catch(e){status('Could not load the hand model ('+(e.message||e)+'). Check your connection and reload.')}
+}
+async function setMode(m){if(mode!==m){await hl.setOptions({runningMode:m});mode=m}}
+
+// ---------- live camera ----------
+async function startCam(){
+ stopCam();$('reading').hidden=true;shot=null;
+ if(!navigator.mediaDevices?.getUserMedia){status('This browser has no camera access. Try "Use a photo".');return}
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:facing,width:{ideal:1280},height:{ideal:960}}});
+  vid.srcObject=stream;await vid.play();
+  await setMode('VIDEO');
+  stable=0;prevP=null;lastVT=-1;$('start').textContent='Restart camera';
+  status('Camera on. Show your open palm.');tick();
+ }catch(e){stream=null;status('The camera was blocked ('+(e.name||'error')+'). Allow camera access in Safari settings, or use a photo.')}
+}
+function stopCam(){cancelAnimationFrame(raf);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('read').disabled=true;$('count').hidden=true}
+const mirror=()=>facing==='user';
+let liveP=null,liveRaw=null;
+function tick(){
+ raf=requestAnimationFrame(tick);
+ if(vid.readyState<2||vid.currentTime===lastVT||busy)return;lastVT=vid.currentTime;
+ const W=vid.videoWidth,H=vid.videoHeight;
+ if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+ ctx.save();if(mirror()){ctx.translate(W,0);ctx.scale(-1,1)}ctx.drawImage(vid,0,0,W,H);ctx.restore();
+ let r;try{r=hl.detectForVideo(vid,performance.now())}catch(e){return}
+ const L=r.landmarks?.[0];
+ if(!L){liveP=null;stable=0;prevP=null;$('read').disabled=true;$('count').hidden=true;msg('Show your open palm to the camera.');return}
+ liveRaw=L.map(p=>({x:p.x*W,y:p.y*H}));
+ liveP=liveRaw.map(p=>({x:mirror()?W-p.x:p.x,y:p.y}));
+ const big=dist(liveP[0],liveP[9])>Math.min(W,H)*.18,open=openness(liveP)>.88;
+ const ok=big&&open;drawSkeleton(ctx,liveP,ok);$('read').disabled=false;
+ if(prevP){const pl=dist(liveP[0],liveP[9]);const mv=liveP.reduce((s,p,i)=>s+dist(p,prevP[i]),0)/21/pl;stable=ok&&mv<.025?stable+1:0}
+ prevP=liveP;
+ if(!big)msg('Bring your hand closer.');else if(!open)msg('Open your hand: fingers straight.');else msg(stable?'Hold still…':'Looks good. Hold still.');
+ const need=45,left=Math.ceil((need-stable)/15);
+ $('count').hidden=!(stable>0);$('count').textContent=left>0?left:'';
+ if(stable>=need)capture();
+}
+function capture(){
+ if(!liveP)return;
+ const W=vid.videoWidth,H=vid.videoHeight,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+ if(mirror()){g.translate(W,0);g.scale(-1,1)}g.drawImage(vid,0,0,W,H);
+ const P=liveP.map(p=>({...p})),side=sideOf(liveRaw);
+ stopCam();showReading(c,P,side);
+}
+
+// ---------- photo ----------
+async function fromPhoto(f){
+ stopCam();$('reading').hidden=true;busy=true;status('Reading the photo…');
+ try{
+  const img=new Image();img.src=URL.createObjectURL(f);await img.decode();
+  const s=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),W=Math.round(img.naturalWidth*s),H=Math.round(img.naturalHeight*s);
+  const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(img,0,0,W,H);URL.revokeObjectURL(img.src);
+  await setMode('IMAGE');const r=hl.detect(c);const L=r.landmarks?.[0];
+  if(!L){cv.width=W;cv.height=H;ctx.drawImage(c,0,0);msg('');status('No hand found. Use a photo of an open palm, fingers up, in good light.');return}
+  const P=L.map(p=>({x:p.x*W,y:p.y*H}));
+  if(openness(P)<.85){cv.width=W;cv.height=H;ctx.drawImage(c,0,0);drawSkeleton(ctx,P,false);msg('');status('Found a hand, but it is not fully open. Use a photo with your fingers straight and spread a little.');return}
+  showReading(c,P,sideOf(P));
+ }catch(e){status('Could not read that photo ('+(e.message||e.name)+').')}
+ finally{busy=false}
+}
+
+// ---------- reading ----------
+const T={
+ earth:['Earth hand','Square palm, shorter fingers.','Practical, steady and hands-on. You trust what you can touch and build, and people lean on you because you follow through.'],
+ air:['Air hand','Square palm, long fingers.','Curious and quick with words. You think in ideas, love a good conversation and get restless with routine.'],
+ fire:['Fire hand','Long palm, shorter fingers.','Energetic and instinctive. You act first and plan on the way, and your enthusiasm pulls other people along.'],
+ water:['Water hand','Long palm, long fingers.','Sensitive and imaginative. You read moods easily, feel things deeply and do your best work when it means something to you.']};
+const FORT=['Something you started and set aside is worth picking up again soon.','A conversation in the next few weeks will open a door you did not expect.','Say yes to the small invitation; it leads somewhere bigger.','Your patience is about to pay off in a way other people will notice.','A risk you have been weighing is smaller than it looks.','Someone is quietly grateful for something you did and forgot about.','Your next good idea will arrive while you are doing something ordinary.','Make room in your plans: a lucky change of direction is on its way.'];
+function interpret(m,side){
+ const sq=m.shape<1.22,lf=m.fing>1.12,el=sq?(lf?'air':'earth'):(lf?'water':'fire');
+ const lead=m.ir>1.03?['Jupiter lead','Your index finger is longer than your ring finger. Palmists call this a Jupiter lead: ambition, confidence and a taste for being in charge.']
+  :m.ir<.97?['Apollo lead','Your ring finger is longer than your index finger. That is an Apollo lead: creative, a bit of a risk-taker, drawn to things that look and feel good.']
+  :['balanced fingers','Your index and ring fingers are almost the same length: a balance between leading and creating, and a knack for reading a room.'];
+ const pinky=m.pinky>-.03?['Long little finger','It reaches past the top joint of your ring finger. Palmists link this to persuasion and a way with words.']
+  :['Short little finger','It stops below the top joint of your ring finger. Palmists read this as someone who shows care through actions more than speeches.'];
+ const thumb=m.thumb>50?['Wide thumb','Your thumb opens wide from your hand: generous, open to new people and ideas, happy to take a chance.']
+  :m.thumb<30?['Close thumb','Your thumb stays close to your hand: careful and private. You let people in slowly, and stay loyal once you do.']
+  :['Balanced thumb','Your thumb sits at an easy angle: open-minded, but you like to think before you commit.'];
+ const spread=m.spread>18?['Wide-set fingers','Your fingers spread wide apart, a sign of independence: you would rather find your own way than follow the crowd.']
+  :m.spread<9?['Close-set fingers','Your fingers rest close together: you value security and like to have a plan.']
+  :['Easy finger spacing','Independent when it counts, but comfortable working with other people.'];
+ const hand=side==='left'?['Left hand','In palmistry your left hand shows the character you were born with.']:['Right hand','In palmistry your right hand shows what you have made of yourself so far.'];
+ const fort=FORT[Math.floor(m.shape*997+m.fing*613+m.ir*409)%FORT.length];
+ return{el,lead,cards:[[T[el][0],T[el][1]+' '+T[el][2]],lead.length&&[lead[0][0].toUpperCase()+lead[0].slice(1),lead[1]],pinky,thumb,spread,hand].map(([a,b])=>[a,b]),fort};
+}
+let cur=null;
+function render(){
+ if(!cur)return;
+ const{c,P}=cur;cv.width=c.width;cv.height=c.height;ctx.drawImage(c,0,0);drawGuides(ctx,P);msg('');
+ const side=$('sideL').checked?'left':'right',m=measure(P),R=interpret(m,side);
+ $('rTitle').textContent=`${T[R.el][0]} with ${R.lead[0]==='balanced fingers'?'balanced fingers':'a'+(R.lead[0][0]==='A'?'n ':' ')+R.lead[0]}`;
+ $('rLead').textContent=T[R.el][2]+' '+R.fort;
+ const esc=s=>s.replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
+ $('rCards').innerHTML=R.cards.map(([a,b])=>`<div class="card"><h3>${esc(a)}</h3><p>${esc(b)}</p></div>`).join('');
+ $('rLines').innerHTML=[['heart','Heart line','Runs under your fingers. Traditionally about love, friendship and how you show your feelings.'],['head','Head line','Crosses the middle of your palm. About how you think, learn and make decisions.'],['life','Life line','Curves around the base of your thumb. About energy and zest for life, not how long you will live.'],['fate','Fate line','Runs up toward your middle finger. About career and direction. Not everyone has a clear one.']]
+  .map(([k,a,b])=>`<div style="--c:${COL[k]}"><h3>${a}</h3><p>${b}</p></div>`).join('');
+ $('rNums').innerHTML=[[m.shape.toFixed(2),'palm length ÷ width'],[m.fing.toFixed(2),'middle finger ÷ palm'],[m.ir.toFixed(2),'index ÷ ring finger'],[Math.round(m.thumb)+'°','thumb angle'],[Math.round(m.spread)+'°','finger spread']]
+  .map(([a,b])=>`<div><strong>${a}</strong><small>${b}</small></div>`).join('');
+ $('reading').hidden=false;
+}
+function showReading(c,P,side){
+ cur={c,P};($('side'+(side==='left'?'L':'R'))).checked=true;render();
+ status('Here is your reading. Wrong hand? Switch Left/Right above.');
+ $('reading').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
+}
+
+// ---------- events ----------
+$('start').addEventListener('click',startCam);
+$('read').addEventListener('click',capture);
+$('flip').addEventListener('click',()=>{facing=facing==='user'?'environment':'user';if(stream||!cur)startCam()});
+$('file').addEventListener('change',e=>{const f=e.target.files[0];if(f)fromPhoto(f);e.target.value=''});
+for(const id of['sideL','sideR'])$(id).addEventListener('change',()=>{if(cur)render()});
+$('again').addEventListener('click',()=>{cur=null;window.scrollTo({top:0});startCam()});
+$('save').addEventListener('click',()=>{cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='palm-reading.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)},'image/png')});
+drawDemo();load();
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body></html>
